@@ -1,16 +1,69 @@
-# mobile_web_app
+# Smart Finance - Mobile & Web App
 
-A new Flutter project.
+Flutter application cho hệ thống quản lý tài chính thông minh.
 
-## Getting Started
+## Yêu cầu
+- Flutter SDK 3.9+
+- Dart 3.x
 
-This project is a starting point for a Flutter application.
+## Cài đặt
 
-A few resources to get you started if this is your first Flutter project:
+```bash
+flutter pub get
+```
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Chạy
+ 
+```bash
+flutter run -d chrome     # Web
+flutter run -d edge       # Web (Edge)
+flutter run               # Mobile (chọn device)
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+### 📱 Chạy trên điện thoại thật (Real Device)
+1. **Thiết lập:** Bật *Developer Options* $\rightarrow$ *USB Debugging* trên điện thoại.
+2. **Mạng:** Kết nối điện thoại và máy tính vào **cùng một mạng Wi-Fi**.
+3. **Cấu hình IP:** 
+   - Tìm IP máy tính (ví dụ: `192.168.1.15`) qua lệnh `ipconfig`.
+   - Thay `10.0.2.2` thành IP này trong file `lib/core/constants/api_constants.dart`.
+4. **Chạy:** Sử dụng lệnh `flutter run` và chọn thiết bị thật.
+
+
+## Cấu trúc thư mục
+
+```
+lib/
+├── core/
+│   ├── constants/    # API base URL
+│   ├── network/      # Dio client, interceptors
+│   ├── storage/      # Token storage (SharedPreferences)
+│   └── themes/       # AppTheme, AppColors, AppSpacing
+├── features/
+│   ├── admin/        # Admin Panel (users, stats)
+│   ├── auth/         # Login, Register
+│   ├── budgets/      # Budget CRUD + AI recommendations
+│   ├── categories/   # Category CRUD
+│   ├── chatbot/      # AI Chat assistant
+│   ├── dashboard/    # Dashboard, reports, trends, insights
+│   ├── missions/     # Savings missions
+│   ├── onboarding/   # First-time onboarding
+│   ├── profile/      # User profile, change password
+│   ├── recurring/    # Recurring transactions
+│   └── transactions/ # Transaction CRUD + AI classification
+└── shared/
+    ├── themes/       # Design system
+    ├── utils/        # AppNavigator
+    └── widgets/      # AppShell (sidebar + bottom nav)
+```
+
+## Analyze
+
+```bash
+flutter analyze
+# No issues found!
+```
+
+## API Base URL
+
+- Web: `http://localhost:8080/api`
+- Mobile (emulator): `http://10.0.2.2:8080/api`

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../../../core/network/api_client.dart';
 import '../models/ai_classification_response.dart';
 
@@ -15,6 +16,25 @@ class AiService {
       return AiClassificationResponse.fromJson(response.data);
     } on DioException catch (e) {
       throw Exception(_getErrorMessage(e));
+    }
+  }
+
+  Future<void> retrainClassifier({
+    required String description,
+    required String category,
+    required String type,
+  }) async {
+    try {
+      await ApiClient.dio.post(
+        '/ai/retrain',
+        data: {
+          'examples': [
+            {'description': description, 'category': category, 'type': type},
+          ],
+        },
+      );
+    } on DioException catch (e) {
+      debugPrint('AI retrain failed: ${e.message}');
     }
   }
 

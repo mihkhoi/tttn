@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../shared/widgets/add_button.dart';
 import '../models/category_model.dart';
 import '../providers/category_provider.dart';
 
@@ -15,8 +16,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
   void initState() {
     super.initState();
 
-    Future.microtask(() {
-      context.read<CategoryProvider>().loadCategories();
+    final provider = context.read<CategoryProvider>();
+    Future.microtask(() async {
+      await provider.loadCategories();
     });
   }
 
@@ -45,7 +47,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
-                      value: selectedType,
+                      initialValue: selectedType,
                       decoration: const InputDecoration(
                         labelText: 'Loại',
                         border: OutlineInputBorder(),
@@ -105,7 +107,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     if (!mounted) return;
 
                     if (success) {
+                      // ignore: use_build_context_synchronously
                       Navigator.pop(dialogContext);
+                      // ignore: use_build_context_synchronously
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
@@ -116,6 +120,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                         ),
                       );
                     } else {
+                      // ignore: use_build_context_synchronously
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
@@ -138,12 +143,16 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Future<void> confirmDelete(CategoryModel category) async {
+    final provider = context.read<CategoryProvider>();
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Xóa danh mục'),
-          content: Text('Bạn có chắc muốn xóa "${category.name}" không?'),
+          content: Text(
+            'Bạn có chắc muốn xóa danh mục "${category.name}" không?',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
@@ -160,7 +169,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
     if (confirm != true) return;
 
-    final provider = context.read<CategoryProvider>();
     final success = await provider.deleteCategory(category.id);
 
     if (!mounted) return;
@@ -182,11 +190,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Quản lý danh mục')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showCategoryDialog(),
-        icon: const Icon(Icons.add),
-        label: const Text('Thêm'),
-      ),
+      floatingActionButton: AddButton(onPressed: () => showCategoryDialog(), label: 'Thêm'),
       body: RefreshIndicator(
         onRefresh: provider.loadCategories,
         child: ListView(

@@ -5,3 +5,6 @@ scikit-learn
 pandas
 numpy
 joblib
+google-genai
+python-dotenv
+websockets

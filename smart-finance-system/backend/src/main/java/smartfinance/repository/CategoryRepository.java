@@ -13,6 +13,8 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
     Optional<Category> findByIdAndUserId(Long id, Long userId);
 
+    Optional<Category> findByNameAndUserId(String name, Long userId);
+
     boolean existsByNameIgnoreCaseAndTypeAndUserId(
             String name,
             CategoryType type,

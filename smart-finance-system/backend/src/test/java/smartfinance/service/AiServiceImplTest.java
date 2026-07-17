@@ -8,6 +8,8 @@ import smartfinance.dto.request.AiClassificationRequest;
 import smartfinance.dto.response.AiClassificationResponse;
 import smartfinance.service.impl.AiServiceImpl;
 
+import static org.mockito.Mockito.mock;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -16,16 +18,19 @@ class AiServiceImplTest {
 
     private RestClient restClient;
     private AiServiceConfig aiServiceConfig;
+    private SpendingContextService spendingContextService;
     private AiServiceImpl aiService;
 
     @BeforeEach
     void setUp() {
         restClient = mock(RestClient.class);
         aiServiceConfig = mock(AiServiceConfig.class);
+        spendingContextService = mock(SpendingContextService.class);
 
         aiService = new AiServiceImpl(
                 restClient,
-                aiServiceConfig
+                aiServiceConfig,
+                spendingContextService
         );
     }
 
@@ -90,18 +95,18 @@ class AiServiceImplTest {
     }
 
 @Test
-void classifyTransaction_ShouldThrowRuntimeException_WhenAiServiceFails() {
+void classifyTransaction_ShouldReturnFallback_WhenAiServiceFails() {
     AiClassificationRequest request = new AiClassificationRequest();
     request.setDescription("trà sữa 45k");
 
     when(restClient.post()).thenThrow(new RuntimeException("Connection refused"));
 
-    RuntimeException exception = assertThrows(
-            RuntimeException.class,
-            () -> aiService.classifyTransaction(request)
-    );
+    AiClassificationResponse response = aiService.classifyTransaction(request);
 
-    assertEquals("Cannot connect to AI service", exception.getMessage());
+    assertNotNull(response);
+    assertNull(response.getPredictedCategory());
+    assertEquals("EXPENSE", response.getPredictedType());
+    assertEquals(0.0, response.getConfidence());
 
     verify(restClient, times(1)).post();
 }

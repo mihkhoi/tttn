@@ -1,7 +1,10 @@
 package smartfinance.repository;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import smartfinance.constant.CategoryType;
 import smartfinance.entity.Transaction;
 
@@ -14,6 +17,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 
     List<Transaction> findByUserIdOrderByTransactionDateDescCreatedAtDesc(Long userId);
 
+    Page<Transaction> findByUserId(Long userId, Pageable pageable);
+
     Optional<Transaction> findByIdAndUserId(Long id, Long userId);
 
     @Query("""
@@ -24,10 +29,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
               AND t.transactionDate BETWEEN :startDate AND :endDate
             """)
     BigDecimal sumAmountByUserIdAndCategoryIdAndDateRange(
-            Long userId,
-            Long categoryId,
-            LocalDate startDate,
-            LocalDate endDate
+            @Param("userId") Long userId,
+            @Param("categoryId") Long categoryId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
 
     @Query("""
@@ -38,10 +43,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
               AND t.transactionDate BETWEEN :startDate AND :endDate
             """)
     BigDecimal sumAmountByUserIdAndTypeAndDateRange(
-            Long userId,
-            CategoryType type,
-            LocalDate startDate,
-            LocalDate endDate
+            @Param("userId") Long userId,
+            @Param("type") CategoryType type,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
 
     @Query("""
@@ -51,9 +56,9 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
               AND t.transactionDate BETWEEN :startDate AND :endDate
             """)
     Long countByUserIdAndDateRange(
-            Long userId,
-            LocalDate startDate,
-            LocalDate endDate
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
 
     @Query("""
@@ -65,8 +70,52 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
             ORDER BY COALESCE(SUM(t.amount), 0) DESC
             """)
     List<Object[]> getCategoryStatistics(
-            Long userId,
-            LocalDate startDate,
-            LocalDate endDate
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
+
+    @Query("""
+            SELECT t FROM Transaction t 
+            WHERE t.user.id = :userId 
+              AND MONTH(t.transactionDate) = :month 
+              AND YEAR(t.transactionDate) = :year
+            """)
+    List<Transaction> findByUserIdAndMonthAndYear(
+            @Param("userId") Long userId, 
+            @Param("month") int month, 
+            @Param("year") int year
+    );
+
+    @Query("""
+            SELECT t FROM Transaction t 
+            WHERE t.user.id = :userId 
+              AND MONTH(t.transactionDate) = :month 
+              AND YEAR(t.transactionDate) = :year
+              AND t.category.id = :categoryId
+            """)
+    List<Transaction> findByUserIdAndMonthAndYearAndCategoryId(
+            @Param("userId") Long userId, 
+            @Param("month") int month, 
+            @Param("year") int year,
+            @Param("categoryId") Long categoryId
+    );
+
+    @Query("""
+            SELECT t.transactionDate, COALESCE(SUM(t.amount), 0), COUNT(t)
+            FROM Transaction t
+            WHERE t.user.id = :userId
+              AND t.category.type = 'EXPENSE'
+              AND MONTH(t.transactionDate) = :month
+              AND YEAR(t.transactionDate) = :year
+            GROUP BY t.transactionDate
+            ORDER BY t.transactionDate ASC
+            """)
+    List<Object[]> getDailySpending(
+            @Param("userId") Long userId,
+            @Param("month") int month,
+            @Param("year") int year
+    );
+
+    Optional<Transaction> findByExternalIdAndSource(String externalId, String source);
 }

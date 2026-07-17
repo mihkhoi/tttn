@@ -21,6 +21,9 @@ public class TransactionRequest {
     @NotNull(message = "Transaction date is required")
     private LocalDate transactionDate;
 
-    @NotNull(message = "Category id is required")
     private Long categoryId;
+
+    private Long bankAccountId;
+
+    private String currency = "VND";
 }

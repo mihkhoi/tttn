@@ -8,9 +8,11 @@ import smartfinance.dto.response.TransactionResponse;
 import smartfinance.entity.Category;
 import smartfinance.entity.Transaction;
 import smartfinance.entity.User;
+import smartfinance.repository.BankAccountRepository;
 import smartfinance.repository.CategoryRepository;
 import smartfinance.repository.TransactionRepository;
 import smartfinance.repository.UserRepository;
+import smartfinance.dto.response.AiClassificationResponse;
 import smartfinance.service.impl.TransactionServiceImpl;
 
 import java.math.BigDecimal;
@@ -28,6 +30,8 @@ class TransactionServiceImplTest {
     private TransactionRepository transactionRepository;
     private UserRepository userRepository;
     private CategoryRepository categoryRepository;
+    private BankAccountRepository bankAccountRepository;
+    private AiService aiService;
     private TransactionServiceImpl transactionService;
 
     private User sampleUser;
@@ -39,11 +43,15 @@ class TransactionServiceImplTest {
         transactionRepository = mock(TransactionRepository.class);
         userRepository = mock(UserRepository.class);
         categoryRepository = mock(CategoryRepository.class);
+        bankAccountRepository = mock(BankAccountRepository.class);
+        aiService = mock(AiService.class);
 
         transactionService = new TransactionServiceImpl(
                 transactionRepository,
                 userRepository,
-                categoryRepository
+                categoryRepository,
+                bankAccountRepository,
+                aiService
         );
 
         sampleUser = User.builder()

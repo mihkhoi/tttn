@@ -2,11 +2,13 @@ package smartfinance.service;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import smartfinance.dto.request.LoginRequest;
 import smartfinance.dto.request.RegisterRequest;
 import smartfinance.dto.response.AuthResponse;
 import smartfinance.entity.User;
+import smartfinance.repository.PasswordResetTokenRepository;
 import smartfinance.repository.UserRepository;
 import smartfinance.security.JwtService;
 import smartfinance.service.impl.AuthServiceImpl;
@@ -23,6 +25,8 @@ class AuthServiceImplTest {
     private UserRepository userRepository;
     private PasswordEncoder passwordEncoder;
     private JwtService jwtService;
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+    private JavaMailSender mailSender;
     private AuthServiceImpl authService;
 
     private User sampleUser;
@@ -32,11 +36,15 @@ class AuthServiceImplTest {
         userRepository = mock(UserRepository.class);
         passwordEncoder = mock(PasswordEncoder.class);
         jwtService = mock(JwtService.class);
+        passwordResetTokenRepository = mock(PasswordResetTokenRepository.class);
+        mailSender = mock(JavaMailSender.class);
 
         authService = new AuthServiceImpl(
                 userRepository,
                 passwordEncoder,
-                jwtService
+                jwtService,
+                passwordResetTokenRepository,
+                mailSender
         );
 
         sampleUser = User.builder()

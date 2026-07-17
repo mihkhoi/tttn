@@ -70,6 +70,80 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<String> forgotPassword({required String email}) async {
+    try {
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
+
+      final message = await _authService.forgotPassword(email: email);
+
+      isLoading = false;
+      notifyListeners();
+
+      return message;
+    } catch (e) {
+      isLoading = false;
+      errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<String> verifyOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
+
+      final message = await _authService.verifyOtp(email: email, otp: otp);
+
+      isLoading = false;
+      notifyListeners();
+
+      return message;
+    } catch (e) {
+      isLoading = false;
+      errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<String> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    try {
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
+
+      final message = await _authService.resetPassword(
+        email: email,
+        newPassword: newPassword,
+      );
+
+      isLoading = false;
+      notifyListeners();
+
+      return message;
+    } catch (e) {
+      isLoading = false;
+      errorMessage = e.toString().replaceFirst('Exception: ', '');
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  void updateProfile(String fullName) {
+    currentUser?.fullName = fullName;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     await _tokenStorage.clearToken();
     currentUser = null;

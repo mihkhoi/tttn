@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../shared/widgets/add_button.dart';
 import '../../categories/models/category_model.dart';
 import '../../categories/providers/category_provider.dart';
+import '../../transactions/providers/transaction_provider.dart';
 import '../models/budget_model.dart';
 import '../providers/budget_provider.dart';
+import '../services/budget_recommendation_service.dart';
+import '../widgets/budget_vs_actual_chart.dart';
 
 class BudgetScreen extends StatefulWidget {
   const BudgetScreen({super.key});
@@ -28,8 +32,9 @@ class _BudgetScreenState extends State<BudgetScreen> {
   void initState() {
     super.initState();
 
+    final categoryProvider = context.read<CategoryProvider>();
     Future.microtask(() async {
-      await context.read<CategoryProvider>().loadCategories();
+      await categoryProvider.loadCategories();
       await loadBudgets();
     });
   }
@@ -58,7 +63,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     DropdownButtonFormField<int>(
-                      value: tempMonth,
+                      initialValue: tempMonth,
                       decoration: const InputDecoration(
                         labelText: 'Tháng',
                         prefixIcon: Icon(Icons.calendar_month_outlined),
@@ -81,7 +86,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<int>(
-                      value: tempYear,
+                      initialValue: tempYear,
                       decoration: const InputDecoration(
                         labelText: 'Năm',
                         prefixIcon: Icon(Icons.event_outlined),
@@ -127,6 +132,127 @@ class _BudgetScreenState extends State<BudgetScreen> {
           },
         );
       },
+    );
+  }
+
+  Future<void> _showRecommendations() async {
+    final transactionProvider = context.read<TransactionProvider>();
+
+    await transactionProvider.loadTransactions();
+
+    final transactions = transactionProvider.transactions;
+    final categorySpending = <String, List<num>>{};
+
+    for (final t in transactions) {
+      if (t.type == 'EXPENSE') {
+        categorySpending.putIfAbsent(t.categoryName, () => []);
+        categorySpending[t.categoryName]!.add(t.amount);
+      }
+    }
+
+    final categories = categorySpending.entries.map((e) {
+      final amounts = e.value;
+      final avg = amounts.reduce((a, b) => a + b) / amounts.length;
+      final maxV = amounts.reduce((a, b) => a > b ? a : b);
+      return {
+        'categoryName': e.key,
+        'averageSpending': avg.toDouble(),
+        'maxSpending': maxV.toDouble(),
+      };
+    }).toList();
+
+    final totalIncome =
+        transactions
+            .where((t) => t.type == 'INCOME')
+            .fold<num>(0, (sum, t) => sum + t.amount)
+            .toDouble();
+
+    final service = BudgetRecommendationService();
+    final recommendations = await service.getRecommendations(
+      totalIncome: totalIncome,
+      categories: categories,
+    );
+
+    if (!mounted) return;
+
+    if (recommendations.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không có gợi ý ngân sách nào')),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.auto_awesome, color: Colors.amber, size: 24),
+            const SizedBox(width: 8),
+            const Text('Gợi ý ngân sách'),
+          ],
+        ),
+        content: SizedBox(
+          width: 400,
+          child: ListView(
+            shrinkWrap: true,
+            children: recommendations.map((rec) {
+              final suggested = rec['suggestedLimit'] as num;
+              return ListTile(
+                title: Text(rec['categoryName'] as String),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Gợi ý: ${currencyFormat.format(suggested)}'),
+                    Text(
+                      rec['reason'] as String? ?? '',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ],
+                ),
+                leading: const Icon(Icons.lightbulb_outline, color: Colors.amber),
+              );
+            }).toList(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Đóng'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () async {
+              final budgetProvider = context.read<BudgetProvider>();
+              final catProvider = context.read<CategoryProvider>();
+              int applied = 0;
+              for (final rec in recommendations) {
+                final catName = rec['categoryName'] as String;
+                final suggested = rec['suggestedLimit'] as num;
+                final cat = catProvider.categories.where((c) => c.name == catName).firstOrNull;
+                if (cat != null) {
+                  final existing = budgetProvider.budgets.where((b) => b.categoryId == cat.id).firstOrNull;
+                  if (existing != null) {
+                    await budgetProvider.updateBudget(id: existing.id, limitAmount: suggested, year: selectedYear, month: selectedMonth, categoryId: cat.id);
+                  } else {
+                    await budgetProvider.createBudget(limitAmount: suggested, year: selectedYear, month: selectedMonth, categoryId: cat.id);
+                  }
+                  applied++;
+                }
+              }
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Đã áp dụng $applied gợi ý ngân sách')),
+              );
+            },
+            icon: const Icon(Icons.check),
+            label: const Text('Áp dụng tất cả'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -201,7 +327,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<int>(
-                        value: validSelectedCategoryId,
+                        initialValue: validSelectedCategoryId,
                         decoration: const InputDecoration(
                           labelText: 'Danh mục chi tiêu',
                           prefixIcon: Icon(Icons.category_outlined),
@@ -237,7 +363,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                 ElevatedButton(
                   onPressed: () async {
                     final limitAmount = num.tryParse(
-                      limitAmountController.text.trim(),
+                      limitAmountController.text.trim().replaceAll('.', ''),
                     );
 
                     if (limitAmount == null || limitAmount <= 0) {
@@ -276,7 +402,9 @@ class _BudgetScreenState extends State<BudgetScreen> {
                     if (!mounted) return;
 
                     if (success) {
+                      // ignore: use_build_context_synchronously
                       Navigator.pop(dialogContext);
+                      // ignore: use_build_context_synchronously
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
@@ -287,6 +415,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                         ),
                       );
                     } else {
+                      // ignore: use_build_context_synchronously
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
@@ -309,6 +438,8 @@ class _BudgetScreenState extends State<BudgetScreen> {
   }
 
   Future<void> confirmDelete(BudgetModel budget) async {
+    final provider = context.read<BudgetProvider>();
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -332,8 +463,6 @@ class _BudgetScreenState extends State<BudgetScreen> {
     );
 
     if (confirm != true) return;
-
-    final provider = context.read<BudgetProvider>();
 
     final success = await provider.deleteBudget(
       id: budget.id,
@@ -362,20 +491,22 @@ class _BudgetScreenState extends State<BudgetScreen> {
       appBar: AppBar(
         title: const Text('Ngân sách'),
         actions: [
+          IconButton(
+            onPressed: _showRecommendations,
+            icon: const Icon(Icons.auto_awesome_outlined),
+            tooltip: 'Gợi ý ngân sách',
+          ),
           IconButton(onPressed: loadBudgets, icon: const Icon(Icons.refresh)),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showBudgetDialog(),
-        icon: const Icon(Icons.add),
-        label: const Text('Thêm'),
-      ),
+      floatingActionButton: AddButton(onPressed: () => showBudgetDialog(), label: 'Thêm'),
       body: RefreshIndicator(
         onRefresh: loadBudgets,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             _buildPeriodCard(),
+            const BudgetVsActualChart(),
             const SizedBox(height: 16),
             if (provider.isLoading)
               const Padding(
@@ -424,7 +555,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB).withOpacity(0.12),
+                    color: const Color(0xFF2563EB).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(
@@ -505,7 +636,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   final titleBlock = Row(
                     children: [
                       CircleAvatar(
-                        backgroundColor: statusColor.withOpacity(0.12),
+                        backgroundColor: statusColor.withValues(alpha: 0.12),
                         child: Icon(
                           isExceeded
                               ? Icons.warning_amber
@@ -573,7 +704,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.10),
+                  color: statusColor.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(

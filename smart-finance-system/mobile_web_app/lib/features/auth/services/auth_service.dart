@@ -36,6 +36,48 @@ class AuthService {
     }
   }
 
+  Future<String> forgotPassword({required String email}) async {
+    try {
+      final response = await ApiClient.dio.post(
+        '/auth/forgot-password',
+        data: {'email': email},
+      );
+      return response.data['message'] as String;
+    } on DioException catch (e) {
+      throw Exception(_getErrorMessage(e));
+    }
+  }
+
+  Future<String> verifyOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final response = await ApiClient.dio.post(
+        '/auth/verify-otp',
+        data: {'email': email, 'otp': otp},
+      );
+      return response.data['message'] as String;
+    } on DioException catch (e) {
+      throw Exception(_getErrorMessage(e));
+    }
+  }
+
+  Future<String> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await ApiClient.dio.post(
+        '/auth/reset-password',
+        data: {'email': email, 'newPassword': newPassword},
+      );
+      return response.data['message'] as String;
+    } on DioException catch (e) {
+      throw Exception(_getErrorMessage(e));
+    }
+  }
+
   String _getErrorMessage(DioException e) {
     final data = e.response?.data;
 

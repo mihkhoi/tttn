@@ -4,7 +4,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import smartfinance.dto.request.BulkDeleteRequest;
 import smartfinance.dto.request.TransactionRequest;
+import smartfinance.dto.response.PagedResponse;
 import smartfinance.dto.response.TransactionResponse;
 import smartfinance.service.TransactionService;
 
@@ -30,6 +32,15 @@ public class TransactionController {
         return transactionService.getTransactions(authentication.getName());
     }
 
+    @GetMapping("/paged")
+    public PagedResponse<TransactionResponse> getTransactionsPaged(
+            Authentication authentication,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return transactionService.getTransactionsPaged(authentication.getName(), page, size);
+    }
+
     @GetMapping("/{id}")
     public TransactionResponse getTransactionById(
             Authentication authentication,
@@ -53,5 +64,13 @@ public class TransactionController {
             @PathVariable Long id
     ) {
         transactionService.deleteTransaction(authentication.getName(), id);
+    }
+
+    @DeleteMapping("/bulk")
+    public void deleteTransactions(
+            Authentication authentication,
+            @Valid @RequestBody BulkDeleteRequest request
+    ) {
+        transactionService.deleteTransactions(authentication.getName(), request.getIds());
     }
 }
